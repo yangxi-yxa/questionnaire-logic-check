@@ -52,12 +52,15 @@ ACTIONS = {
     "指定题目顺序", "选项随机赋值", "题目顺序随机",
 }
 
-# 题号：Q1、Q1$1（循环题）
-QID_RE = re.compile(r"Q\d+(?:\$\d+)?")
-# 完整引用：题号 + 下划线分段，如 Q1_1、Q1_1_1、Q1$1_2
-REF_RE = re.compile(r"(Q\d+(?:\$\d+)?)(?:_(\d+(?:_\d+)*))?")
+# 题号：Q1、S1、HS4、S6x2、S6-3、S14x1、S17a、Q1$1（循环题）
+QID_RE = re.compile(r"[A-Za-z]+\d+(?:\$\d+)?(?:[A-Za-z]+\d*)*(?:-\d+)?")
+# 完整引用：题号 + 下划线分段，如 Q1_1、S6x2_14、S17c_1
+REF_RE = re.compile(r"([A-Za-z]+\d+(?:\$\d+)?(?:[A-Za-z]+\d*)*(?:-\d+)?)(?:_(\d+(?:_\d+)*))?")
 # 旧点号写法
-DOT_REF_RE = re.compile(r"Q\d+\.\d+(?:\.\d+)*")
+DOT_REF_RE = re.compile(r"[A-Za-z]+\d+\.\d+(?:\.\d+)*")
+# 纯字母/数字题号部件（用于排除 true/false/函数名被误识别）
+def _qid_token(tok):
+    return bool(re.match(r"^[A-Za-z]+\d", tok))
 # 函数名(
 FUNC_RE = re.compile(r"([A-Z]+)\s*\{")
 # 文本属性
@@ -69,6 +72,8 @@ def split_refs(expr):
     refs = []
     for m in REF_RE.finditer(expr):
         qid = m.group(1)
+        if not _qid_token(qid):
+            continue
         segments = m.group(2).split("_") if m.group(2) else []
         refs.append({"qid": qid, "segments": segments, "raw": m.group(0)})
     return refs
